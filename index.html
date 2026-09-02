@@ -13,7 +13,16 @@
 
   gtag('config', 'G-Y6S4PYHRHH');
 </script>
-<link rel="stylesheet" href="styles.css?v=28">
+<meta name="theme-color" content="#f3f2f2">
+<!-- Applied before the stylesheet paints so a returning dark-mode player never
+     sees a frame of the light theme. app.js takes over from here. -->
+<script>
+  try {
+    var t = localStorage.getItem('lexigo:theme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) { /* private mode — fall back to the prefers-color-scheme rules */ }
+</script>
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
 
@@ -24,13 +33,19 @@
     <div class="screen" id="screen-start">
       <div class="start-main">
         <div class="start-top">
-          <div class="lbl accent" id="start-kicker">60-second word hunt</div>
+          <div class="start-topbar">
+            <div class="lbl accent" id="start-kicker">60-second word hunt</div>
+            <button class="btn btn-secondary btn-icon theme-toggle" id="btn-theme" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
+              <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.8A8.5 8.5 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3Z"/></svg>
+              <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+            </button>
+          </div>
           <h1 class="title">LEX<br>IGO</h1>
         </div>
         <div class="start-animation">
           <svg viewBox="0 0 288 288" width="240" height="240" xmlns="http://www.w3.org/2000/svg" font-family="Archivo, sans-serif" role="img" aria-label="Animated Boggle board tracing the word LEXIGO">
             <defs>
-              <g id="cellface"><rect width="60" height="60" fill="#ffffff"></rect><rect width="60" height="60" fill="none" stroke="#e6e4e2" stroke-width="2"></rect></g>
+              <g id="cellface"><rect width="60" height="60" fill="var(--color-tile-face)"></rect><rect width="60" height="60" fill="none" stroke="var(--color-tile-edge)" stroke-width="2"></rect></g>
             </defs>
 
             <g>
@@ -309,6 +324,6 @@
 
 <div class="toast hidden" id="toast"></div>
 
-<script type="module" src="app.js?v=28"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>

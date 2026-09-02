@@ -12,7 +12,7 @@ import {
 // get a fresh app.js against a 10-minute-stale core.js — which at best reads
 // an old constant and at worst fails to link a newly added export, breaking
 // the whole app until the cache expires.
-} from './core.js?v=28';
+} from './core.js?v=29';
 
 (() => {
   'use strict';
@@ -117,6 +117,52 @@ import {
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
+
+  // ---------- theme ----------
+  // Three states: 'light', 'dark', or nothing stored — which means follow the
+  // OS. The inline script in index.html has already applied a stored choice
+  // before first paint; everything here is the live toggle and the system
+  // follow. The card colours themselves are all tokens in styles.css.
+  const THEME_KEY = 'lexigo:theme';
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const themeBtn = $('btn-theme');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  function storedTheme() {
+    try {
+      const t = localStorage.getItem(THEME_KEY);
+      return t === 'light' || t === 'dark' ? t : null;
+    } catch (_) { return null; }
+  }
+
+  const systemTheme = () => (darkQuery.matches ? 'dark' : 'light');
+
+  function applyTheme(theme) {
+    const dark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    // Keep the mobile browser chrome in step with the app card behind it.
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#1c1a19' : '#f3f2f2');
+    const label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    themeBtn.setAttribute('aria-pressed', String(dark));
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.title = label;
+    $('icon-sun').classList.toggle('hidden', !dark);
+    $('icon-moon').classList.toggle('hidden', dark);
+  }
+
+  themeBtn.addEventListener('click', () => {
+    const next = (storedTheme() || systemTheme()) === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* ignore */ }
+    applyTheme(next);
+  });
+
+  // Until they pick a side, the OS decides — including mid-session, when the
+  // phone flips to dark at sunset.
+  darkQuery.addEventListener('change', () => {
+    if (!storedTheme()) applyTheme(systemTheme());
+  });
+
+  applyTheme(storedTheme() || systemTheme());
 
   // ---------- game state ----------
   let state = null;

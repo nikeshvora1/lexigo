@@ -2,12 +2,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap');
 
 :root {
+  color-scheme: light;
+
   --color-bg: #f3f2f2;
   --color-surface: #eae9e9;
   --color-text: #201e1d;
   --color-accent: #ec3013;
   --color-accent-2: #e15b47;
-  --color-divider: color-mix(in srgb, #201e1d 40%, transparent);
+  --color-divider: color-mix(in srgb, var(--color-text) 40%, transparent);
 
   --color-neutral-100: #f8f4f4;
   --color-neutral-200: #eae7e7;
@@ -20,6 +22,17 @@
   --color-accent-700: #ae1800;
   --color-accent-800: #7c1405;
 
+  /* Colours that used to sit inline as literals. They only earn a token
+     because dark mode has to move them; each one names a role, not a shade. */
+  --color-page: #e7e5e3;        /* the page behind the app card */
+  --color-raised: #ffffff;      /* a step above --color-bg (hover on tinted chrome) */
+  --color-tile-face: #ffffff;   /* start-screen animation cells */
+  --color-tile-edge: #e6e4e2;
+  --color-invalid: #444141;     /* rejected-word banner */
+  --color-inverse-bg: #201e1d;  /* toast */
+  --color-inverse-text: #ffffff;
+  --shadow-color: #2d2b2b;
+
   --font-heading: "Archivo", system-ui, sans-serif;
   --font-heading-weight: 800;
   --font-body: "Archivo", system-ui, sans-serif;
@@ -27,15 +40,93 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px; --space-8: 32px;
   --radius-sm: 0px; --radius-md: 0px; --radius-lg: 0px;
 
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-color) 14%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, var(--shadow-color) 16%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, var(--shadow-color) 22%, transparent);
+}
+
+/* — dark theme —
+   Only the tokens move; every rule below is written against them. The palette
+   is listed twice on purpose: once for "system says dark and the player hasn't
+   overridden it", once for an explicit choice, so the toggle wins in both
+   directions. Keep the two lists identical. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --color-bg: #1c1a19;
+    --color-surface: #292625;
+    --color-text: #f2efec;
+    --color-accent: #f04a2e;
+    --color-accent-2: #e15b47;
+    --color-divider: color-mix(in srgb, var(--color-text) 26%, transparent);
+
+    --color-neutral-100: #322f2e;
+    --color-neutral-200: #3d3938;
+    --color-neutral-800: #cbc4c0;
+    --color-neutral-900: #000000;
+
+    --color-accent-100: #2e1410;
+    --color-accent-300: #8a3323;
+    --color-accent-600: #d93a1e;
+    --color-accent-700: #b62a10;
+    --color-accent-800: #ffb4a3;
+
+    --color-page: #111010;
+    --color-raised: #343130;
+    --color-tile-face: #2b2827;
+    --color-tile-edge: #3d3938;
+    --color-invalid: #4a4645;
+    --color-inverse-bg: #f2efec;
+    --color-inverse-text: #201e1d;
+    --shadow-color: #000000;
+
+    /* A shadow has to work harder against a dark ground to read at all. */
+    --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+    --shadow-md: 0 3px 10px color-mix(in srgb, var(--shadow-color) 50%, transparent);
+    --shadow-lg: 0 12px 32px color-mix(in srgb, var(--shadow-color) 60%, transparent);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #1c1a19;
+  --color-surface: #292625;
+  --color-text: #f2efec;
+  --color-accent: #f04a2e;
+  --color-accent-2: #e15b47;
+  --color-divider: color-mix(in srgb, var(--color-text) 26%, transparent);
+
+  --color-neutral-100: #322f2e;
+  --color-neutral-200: #3d3938;
+  --color-neutral-800: #cbc4c0;
+  --color-neutral-900: #000000;
+
+  --color-accent-100: #2e1410;
+  --color-accent-300: #8a3323;
+  --color-accent-600: #d93a1e;
+  --color-accent-700: #b62a10;
+  --color-accent-800: #ffb4a3;
+
+  --color-page: #111010;
+  --color-raised: #343130;
+  --color-tile-face: #2b2827;
+  --color-tile-edge: #3d3938;
+  --color-invalid: #4a4645;
+  --color-inverse-bg: #f2efec;
+  --color-inverse-text: #201e1d;
+  --shadow-color: #000000;
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, var(--shadow-color) 50%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, var(--shadow-color) 60%, transparent);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body {
-  margin: 0; background: #e7e5e3; color: var(--color-text);
+  margin: 0; background: var(--color-page); color: var(--color-text);
   font-family: var(--font-body); font-size: 15px; line-height: 1.55;
   -webkit-tap-highlight-color: transparent;
 }
@@ -168,7 +259,7 @@ h1 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); 
   font-size: 12px; color: var(--color-accent-800);
   background: var(--color-bg); border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
-.dd-share:hover { background: #fff; border-color: var(--color-accent); }
+.dd-share:hover { background: var(--color-raised); border-color: var(--color-accent); }
 .dd-share:active { background: var(--color-accent-100); }
 
 /* start-screen footer: streak + best */
@@ -209,6 +300,12 @@ h1 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); 
 .start-main { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 20px; padding: 24px 26px; overflow-y: auto; }
 .title { font-size: 60px; line-height: .9; }
 .start-copy { font-size: 14px; margin: 0; color: color-mix(in srgb, var(--color-text) 70%, transparent); }
+/* The kicker shares its line with the theme toggle. Negative margins keep the
+   button from making the row taller than the kicker alone — the start screen
+   is already the tightest column in the app. */
+.start-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.theme-toggle { flex: none; width: 32px; height: 32px; margin: -7px -6px -7px 0; color: var(--color-text); }
+.theme-toggle svg { width: 16px; height: 16px; }
 .start-foot { padding: 20px 26px; border-top: 2px solid var(--color-divider); flex: none; }
 
 /* — shared-game invite — */
@@ -260,7 +357,7 @@ h1 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); 
   transition: opacity .12s ease, transform .12s ease; flex: none;
 }
 .word-banner.show { opacity: 1; transform: translateY(0); }
-.word-banner.invalid { background: var(--color-neutral-800); }
+.word-banner.invalid { background: var(--color-invalid); }
 .wb-word { font: 800 24px var(--font-heading); letter-spacing: .04em; }
 .wb-pts { margin-left: auto; font: 800 18px var(--font-heading); }
 .wb-check { flex: none; }
@@ -320,7 +417,7 @@ h1 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); 
 /* — toast — */
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
-  background: var(--color-text); color: #fff; font: 600 13px var(--font-body);
+  background: var(--color-inverse-bg); color: var(--color-inverse-text); font: 600 13px var(--font-body);
   padding: 10px 16px; border-radius: var(--radius-md); box-shadow: var(--shadow-md);
   opacity: 0; transition: opacity .15s ease, transform .15s ease; z-index: 50; pointer-events: none;
 }

@@ -168,3 +168,43 @@ test('invite flow: a ?g= link lands on the start screen framed as that game', as
   await expect(page.locator('#invite')).toBeVisible();
   await expect(page.locator('#invite-code')).toContainText('042042');
 });
+
+test('theme toggle flips the palette and is remembered', async ({ page }) => {
+  await page.goto('/index.html');
+  await waitForReady(page);
+  const root = page.locator('html');
+  const toggle = page.locator('#btn-theme');
+
+  // Nothing stored yet, so the app follows the OS — Playwright's default is light.
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#icon-moon')).toBeVisible();
+
+  await toggle.click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#icon-sun')).toBeVisible();
+  // The palette really moved, not just the attribute.
+  const bg = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+  expect(bg).toBe('#1c1a19');
+
+  // Survives a reload, and is applied before first paint (no light flash).
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  expect(await page.evaluate(() => localStorage.getItem('lexigo:theme'))).toBe('dark');
+});
+
+test('an explicit light choice outranks a dark OS setting', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/index.html');
+  await waitForReady(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await page.locator('#btn-theme').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  const bg = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
+  expect(bg).toBe('#f3f2f2');
+});
