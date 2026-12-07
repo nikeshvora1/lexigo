@@ -9,6 +9,11 @@ import { PRACTICE_SEEDS } from './seeds.js';
 
 // ---------- constants ----------
 export const GAME_SECONDS = 60;
+export const VALID_DURATIONS = [60, 120];
+export function normalizeDuration(value) {
+  const n = Number(value);
+  return VALID_DURATIONS.includes(n) ? n : GAME_SECONDS;
+}
 export const SEED_MAX = 1000000; // 6-digit numeric codes: 000000–999999 (1,000,000 boards)
 export const MIN_VOWELS = 4; // guaranteed vowels per board
 export const MAX_VOWELS = 8; // avoid vowel-flooded, low-scoring boards too

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import {
+  GAME_SECONDS, normalizeDuration,
   SEED_MAX, MIN_VOWELS, MAX_VOWELS, DAILY_MIN_WORDS, DAILY_EPOCH,
   encodeSeed, decodeCode, mulberry32,
   dayKey, previousDayKey, dailyPuzzleNumber, dailySeed, dailyGameSeed,
@@ -292,4 +293,15 @@ test('pickPracticeSeed returns null for an unknown difficulty', () => {
   assert.equal(pickPracticeSeed('impossible'), null);
   assert.equal(isDifficulty('impossible'), false);
   assert.equal(isDifficulty('hard'), true);
+});
+
+test('normalizeDuration accepts 60 or 120 and falls back to GAME_SECONDS', () => {
+  assert.equal(normalizeDuration(60), 60);
+  assert.equal(normalizeDuration('60'), 60);
+  assert.equal(normalizeDuration(120), 120);
+  assert.equal(normalizeDuration('120'), 120);
+  assert.equal(normalizeDuration(null), GAME_SECONDS);
+  assert.equal(normalizeDuration(undefined), GAME_SECONDS);
+  assert.equal(normalizeDuration(90), GAME_SECONDS);
+  assert.equal(normalizeDuration('bogus'), GAME_SECONDS);
 });

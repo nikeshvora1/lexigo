@@ -1,5 +1,5 @@
 import {
-  GAME_SECONDS,
+  GAME_SECONDS, normalizeDuration,
   randomSeed, encodeSeed, decodeCode,
   dayKey, dailyPuzzleNumber, dailyGameSeed,
   msToNextLocalMidnight, formatCountdown,
@@ -22,6 +22,16 @@ import {
   // so it can be unit-tested with `node --test`. Only DOM/storage-bound state
   // stays here. These two keys are localStorage-only, so they stay app-local.
   const BEST_SCORE_KEY = 'lexigo:best-score';
+  const DURATION_KEY = 'lexigo:duration';
+
+  function selectedDuration() {
+    try { return normalizeDuration(localStorage.getItem(DURATION_KEY)); } catch (_) { return GAME_SECONDS; }
+  }
+  function saveDuration(d) {
+    try { localStorage.setItem(DURATION_KEY, String(normalizeDuration(d))); } catch (_) { /* ignore */ }
+  }
+  const durationPhrase = (d) => (d === 120 ? '2 minutes' : '60 seconds');
+  const durationShort = (d) => (d === 120 ? '2 min' : '60s');
 
   // ---------- practice difficulty ----------
   const PRACTICE_KEY = 'lexigo:practice'; // { last, played: { easy: [seed…], … } }
@@ -76,11 +86,11 @@ import {
     return streakIfAlive(loadDaily());
   }
   // Record today's daily result once; keep the first attempt if replayed.
-  function recordDailyResult(score, words, puzzle) {
+  function recordDailyResult(score, words, puzzle, duration = GAME_SECONDS) {
     const today = dayKey();
     const stored = loadDaily();
     if (stored && stored.day === today) return; // already recorded today
-    saveDaily({ day: today, score, words, puzzle, streak: nextStreak(stored) });
+    saveDaily({ day: today, score, words, puzzle, streak: nextStreak(stored), duration: normalizeDuration(duration) });
   }
 
   // ---------- dictionary ----------
@@ -167,7 +177,8 @@ import {
   // ---------- game state ----------
   let state = null;
 
-  function newState(seed, mode, { difficulty = null, boardWords = null } = {}) {
+  function newState(seed, mode, { difficulty = null, boardWords = null, duration = selectedDuration() } = {}) {
+    const secs = normalizeDuration(duration);
     return {
       seed,
       code: encodeSeed(seed),
@@ -175,11 +186,12 @@ import {
       difficulty, // practice only: 'easy' | 'medium' | 'hard'
       boardWords, // curated boards know their word total up front; null = count it later
       puzzleNumber: mode === 'daily' ? dailyPuzzleNumber() : null,
+      duration: secs,
       letters: generateBoard(seed),
       score: 0,
       foundSet: new Set(),
       foundList: [],
-      timeLeft: GAME_SECONDS,
+      timeLeft: secs,
       timerHandle: null,
       paused: false,
       path: [],
@@ -199,11 +211,12 @@ import {
     return `Game ${state.code}`;
   }
 
-  function bestScore() {
-    return Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+  const bestScoreKey = (d = selectedDuration()) => (d === GAME_SECONDS ? BEST_SCORE_KEY : `${BEST_SCORE_KEY}:${d}`);
+  function bestScore(d = selectedDuration()) {
+    return Number(localStorage.getItem(bestScoreKey(d)) || 0);
   }
-  function maybeSaveBestScore(score) {
-    if (score > bestScore()) localStorage.setItem(BEST_SCORE_KEY, String(score));
+  function maybeSaveBestScore(score, d = state.duration) {
+    if (score > bestScore(d)) localStorage.setItem(bestScoreKey(d), String(score));
   }
 
   // ---------- rendering: board ----------
@@ -418,15 +431,22 @@ import {
   }
 
   // ---------- game flow ----------
-  function shareUrl(code, mode) {
-    if (mode === 'daily') return `${location.origin}${location.pathname}`;
-    return `${location.origin}${location.pathname}?g=${code}`;
+  function shareUrl(code, mode, duration = GAME_SECONDS) {
+    if (mode === 'daily') {
+      return duration === 120
+        ? `${location.origin}${location.pathname}?t=120`
+        : `${location.origin}${location.pathname}`;
+    }
+    return duration === 120
+      ? `${location.origin}${location.pathname}?g=${code}&t=120`
+      : `${location.origin}${location.pathname}?g=${code}`;
   }
 
   function startGame(seed, mode = 'practice', opts = {}) {
     if (state) stopTimer(); // clear a prior game's timer before we replace state
     state = newState(seed, mode, opts);
-    history.replaceState(null, '', `?g=${state.code}`);
+    const urlQuery = state.duration === 120 ? `?g=${state.code}&t=120` : `?g=${state.code}`;
+    history.replaceState(null, '', urlQuery);
     $('game-code-tag').textContent = state.mode === 'daily'
       ? dailyName().toUpperCase()
       : `GAME ${state.code}`;
@@ -445,9 +465,9 @@ import {
   // way practice frames it — difficulty tag, and the word total on the summary.
   // That holds however the code arrived: suggested here, typed in from a
   // friend, or opened from a ?g= link. Uncurated codes just play as before.
-  function startShared(seed) {
+  function startShared(seed, duration = selectedDuration()) {
     const info = practiceSeedInfo(seed);
-    startGame(seed, 'shared', info ? { difficulty: info.difficulty, boardWords: info.words } : {});
+    startGame(seed, 'shared', info ? { difficulty: info.difficulty, boardWords: info.words, duration } : { duration });
   }
 
   function renderChips(container, items, extraClass) {
@@ -464,12 +484,14 @@ import {
 
   function endGame() {
     stopTimer();
-    maybeSaveBestScore(state.score);
+    maybeSaveBestScore(state.score, state.duration);
     if (state.mode === 'daily') {
-      recordDailyResult(state.score, state.foundList.length, state.puzzleNumber);
+      recordDailyResult(state.score, state.foundList.length, state.puzzleNumber, state.duration);
     }
     const { score, foundList, foundSet } = state;
-    $('summary-sub').textContent = `Time's up · ${gameLabel()}`;
+    $('summary-sub').textContent = state.duration === 120
+      ? `Time's up · 2 min · ${gameLabel()}`
+      : `Time's up · ${gameLabel()}`;
     // The daily is the only mode that feeds the streak, so it's the only one
     // that gets to show it off. Read it after recordDailyResult so today counts.
     const streak = state.mode === 'daily' ? activeStreak() : 0;
@@ -529,6 +551,7 @@ import {
   // A shared URL lands here (not straight in the game) so first-timers see the
   // rules. pendingSeed holds the invited board until they press play.
   let pendingSeed = null;
+  let pendingDuration = null;
   let countdownHandle = null;
 
   function stopCountdown() {
@@ -582,31 +605,71 @@ import {
     $('start-foot').classList.toggle('hidden', streak <= 0 && best <= 0);
   }
 
-  function enterInviteMode(seed) {
+  function enterInviteMode(seed, duration = null) {
     // Arrived via a shared ?g= link: primary CTA becomes that board.
     pendingSeed = seed;
+    pendingDuration = duration;
     const code = encodeSeed(seed);
     // If they were sent a curated board, name the mode in the same tag — the
     // point of a suggested board is that both players know what they're facing.
     // A second tag would sit on the invite card's own accent tint and vanish.
     const info = practiceSeedInfo(seed);
-    $('invite-code').textContent = info
-      ? `GAME ${code} · ${info.difficulty.toUpperCase()}`
-      : `GAME ${code}`;
+    const parts = [`GAME ${code}`];
+    if (info) parts.push(info.difficulty.toUpperCase());
+    if (duration === 120) parts.push('2 MIN');
+    $('invite-code').textContent = parts.join(' · ');
     $('invite').classList.remove('hidden');
     $('btn-daily').textContent = `Play game ${code}`;
   }
 
   $('btn-daily').addEventListener('click', () => {
-    if (pendingSeed != null) startShared(pendingSeed);
-    else startGame(dailyGameSeed(WORDS), 'daily');
+    const duration = pendingDuration ?? selectedDuration();
+    if (pendingSeed != null) startShared(pendingSeed, duration);
+    else startGame(dailyGameSeed(WORDS), 'daily', { duration });
   });
+
+  // ---------- settings sheet (1 min / 2 min round duration) ----------
+  const settingsSheet = $('settings-sheet');
+
+  function applyDurationUI() {
+    const d = selectedDuration();
+    $('start-kicker').textContent = d === 120 ? '2-minute word hunt' : '60-second word hunt';
+    const mediumDesc = $('medium-diff-desc');
+    if (mediumDesc) mediumDesc.textContent = `A balanced board. A fair fight in ${durationPhrase(d)}.`;
+    document.querySelectorAll('.duration-opt').forEach((el) => {
+      el.classList.toggle('last', Number(el.dataset.duration) === d);
+    });
+    renderStreakFooter();
+  }
+
+  function openSettingsSheet() {
+    applyDurationUI();
+    settingsSheet.classList.remove('hidden');
+  }
+  function closeSettingsSheet() {
+    settingsSheet.classList.add('hidden');
+  }
+
+  $('btn-settings').addEventListener('click', openSettingsSheet);
+  $('btn-settings-close').addEventListener('click', closeSettingsSheet);
+  settingsSheet.addEventListener('click', (e) => { if (e.target === settingsSheet) closeSettingsSheet(); });
+  document.querySelectorAll('.duration-opt').forEach((el) => {
+    el.addEventListener('click', () => {
+      const d = normalizeDuration(el.dataset.duration);
+      saveDuration(d);
+      applyDurationUI();
+      closeSettingsSheet();
+      showToast(`Round set to ${durationPhrase(d)}`);
+    });
+  });
+  applyDurationUI();
+
   // ---------- practice sheet ----------
   const practiceSheet = $('practice-sheet');
 
   function openPracticeSheet() {
     const { last } = loadPractice();
-    document.querySelectorAll('.diff-opt').forEach((el) => {
+    document.querySelectorAll('#practice-sheet .diff-opt').forEach((el) => {
       el.classList.toggle('last', el.dataset.difficulty === last);
     });
     practiceSheet.classList.remove('hidden');
@@ -642,7 +705,7 @@ import {
   $('btn-practice').addEventListener('click', openPracticeSheet);
   $('btn-practice-close').addEventListener('click', closePracticeSheet);
   practiceSheet.addEventListener('click', (e) => { if (e.target === practiceSheet) closePracticeSheet(); });
-  document.querySelectorAll('.diff-opt').forEach((el) => {
+  document.querySelectorAll('#practice-sheet .diff-opt').forEach((el) => {
     el.addEventListener('click', () => {
       closePracticeSheet();
       startPractice(el.dataset.difficulty);
@@ -774,6 +837,7 @@ import {
     if (e.key !== 'Escape') return;
     if (!sharedSheet.classList.contains('hidden')) closeSharedSheet();
     else if (!practiceSheet.classList.contains('hidden')) closePracticeSheet();
+    else if (!settingsSheet.classList.contains('hidden')) closeSettingsSheet();
     // Escape out of a play-screen dialog is the cautious answer: stay in the
     // game, clock resumed, same as pressing the cancel button.
     else if (!leaveDialog.classList.contains('hidden')) dismissPlayDialog(leaveDialog);
@@ -833,6 +897,7 @@ import {
   function goHome() {
     if (state) stopTimer();
     pendingSeed = null;
+    pendingDuration = null;
     $('invite').classList.add('hidden');
     history.replaceState(null, '', location.pathname);
     renderDailyLanding();
@@ -844,13 +909,13 @@ import {
   // A daily invites the reader to the same puzzle number; any other board
   // invites them to that exact board, which the link carries.
   const DAILY_CTA = 'Can you beat me? 👇';
-  const BOARD_CTA = 'Same board, same 60s — beat me 👇';
+  const boardCta = (d) => `Same board, same ${durationShort(d)} — beat me 👇`;
 
-  function composeShare({ title, score, words, streak, cta }) {
+  function composeShare({ title, score, words, streak, duration = GAME_SECONDS, cta }) {
     const ptLabel = score === 1 ? 'point' : 'points';
     const wordLabel = words === 1 ? 'word' : 'words';
     const streakLine = streak > 0 ? `🔥 ${streak} day streak\n` : '';
-    return `🔤 ${title} — ${score} ${ptLabel} in 60 seconds\n`
+    return `🔤 ${title} — ${score} ${ptLabel} in ${durationPhrase(duration)}\n`
       + `📝 ${words} ${wordLabel} found\n`
       + streakLine
       + `\n${cta}`;
@@ -864,7 +929,8 @@ import {
       score: state.score,
       words: state.foundList.length,
       streak: daily ? activeStreak() : 0,
-      cta: daily ? DAILY_CTA : BOARD_CTA,
+      duration: state.duration,
+      cta: daily ? DAILY_CTA : boardCta(state.duration),
     });
   }
 
@@ -880,6 +946,7 @@ import {
       score: d.score,
       words: d.words,
       streak: activeStreak(),
+      duration: normalizeDuration(d.duration),
       cta: DAILY_CTA,
     });
   }
@@ -900,11 +967,12 @@ import {
   }
 
   $('btn-share').addEventListener('click', () => {
-    shareResult(shareMessage(), shareUrl(state.code, state.mode));
+    shareResult(shareMessage(), shareUrl(state.code, state.mode, state.duration));
   });
   $('btn-share-daily').addEventListener('click', () => {
     const text = dailyShareMessage();
-    if (text) shareResult(text, shareUrl(null, 'daily'));
+    const d = loadDaily();
+    if (text && d) shareResult(text, shareUrl(null, 'daily', normalizeDuration(d.duration)));
   });
 
   // ---------- boot ----------
@@ -914,6 +982,7 @@ import {
 
     const params = new URLSearchParams(location.search);
     const shared = params.get('g') ? decodeCode(params.get('g')) : null;
+    const invitedDuration = params.has('t') ? normalizeDuration(params.get('t')) : null;
 
     showScreen('start');
 
@@ -923,9 +992,13 @@ import {
     // reload mid-daily, or opening someone's daily link, shows the daily framing),
     // not an "invited" shared game.
     if (shared != null && shared !== dailyGameSeed(WORDS)) {
-      enterInviteMode(shared);
+      enterInviteMode(shared, invitedDuration);
       renderStreakFooter();
     } else {
+      pendingDuration = invitedDuration;
+      if (invitedDuration != null) {
+        $('start-kicker').textContent = invitedDuration === 120 ? '2-minute word hunt' : '60-second word hunt';
+      }
       renderDailyLanding();
     }
   }

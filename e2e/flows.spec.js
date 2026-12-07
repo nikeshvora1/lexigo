@@ -208,3 +208,71 @@ test('an explicit light choice outranks a dark OS setting', async ({ page }) => 
     getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim());
   expect(bg).toBe('#f3f2f2');
 });
+
+test('settings toggle switches between 1 minute and 2 minutes and affects gameplay', async ({ page }) => {
+  await page.goto('/index.html');
+  await waitForReady(page);
+
+  await expect(page.locator('#start-kicker')).toHaveText('60-second word hunt');
+
+  await page.locator('#btn-settings').click();
+  await expect(page.locator('#settings-sheet')).toBeVisible();
+  await expect(page.locator('.duration-opt[data-duration="60"]')).toHaveClass(/last/);
+
+  await page.locator('.duration-opt[data-duration="120"]').click();
+  await expect(page.locator('#settings-sheet')).toBeHidden();
+  await expect(page.locator('#screen-start')).toBeVisible();
+  await expect(page.locator('#screen-play')).toBeHidden();
+  await expect(page.locator('#start-kicker')).toHaveText('2-minute word hunt');
+
+  // Persists across reload.
+  await page.reload();
+  await waitForReady(page);
+  await expect(page.locator('#start-kicker')).toHaveText('2-minute word hunt');
+  expect(await page.evaluate(() => localStorage.getItem('lexigo:duration'))).toBe('120');
+
+  // Starting a game uses 2:00 on the clock and preserves t=120 in the URL.
+  await page.locator('#btn-daily').click();
+  await expect(page.locator('#screen-play')).toBeVisible();
+  await expect(page.locator('#hud-time')).toHaveText('2:00');
+  expect(new URL(page.url()).searchParams.get('t')).toBe('120');
+});
+
+test('2-minute invite link and daily share message reflect 2 minutes', async ({ page }) => {
+  await page.goto('/index.html?g=123456&t=120');
+  await waitForReady(page);
+
+  await expect(page.locator('#invite')).toBeVisible();
+  await expect(page.locator('#invite-code')).toContainText('2 MIN');
+  await page.locator('#btn-daily').click();
+  await expect(page.locator('#hud-time')).toHaveText('2:00');
+
+  // Daily done card with stored 2-minute duration shares "in 2 minutes".
+  await page.goto('/index.html');
+  await waitForReady(page);
+  await page.evaluate(() => {
+    const d = new Date();
+    localStorage.setItem('lexigo:daily', JSON.stringify({
+      day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`,
+      score: 112, words: 34, puzzle: 7, streak: 3, duration: 120,
+    }));
+  });
+  await page.reload();
+  await waitForReady(page);
+  await page.evaluate(() => {
+    window.__shared = null;
+    navigator.share = (data) => { window.__shared = data; return Promise.resolve(); };
+  });
+  await page.locator('#btn-share-daily').click();
+  const shared = await page.evaluate(() => window.__shared);
+  expect(shared.text).toMatch(/^🔤 Lexigo #\d+ — 112 points in 2 minutes/);
+  expect(shared.url).toContain('?t=120');
+
+  // Opening a ?t=120 daily link starts Today's Lexigo at 2:00 even if the recipient's default is 60s.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/index.html?t=120');
+  await waitForReady(page);
+  await expect(page.locator('#start-kicker')).toHaveText('2-minute word hunt');
+  await page.locator('#btn-daily').click();
+  await expect(page.locator('#hud-time')).toHaveText('2:00');
+});

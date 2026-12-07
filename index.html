@@ -35,10 +35,15 @@
         <div class="start-top">
           <div class="start-topbar">
             <div class="lbl accent" id="start-kicker">60-second word hunt</div>
-            <button class="btn btn-secondary btn-icon theme-toggle" id="btn-theme" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
-              <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.8A8.5 8.5 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3Z"/></svg>
-              <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
-            </button>
+            <div class="start-topbar-actions">
+              <button class="btn btn-secondary btn-icon topbar-btn" id="btn-settings" aria-label="Game settings" title="Settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+              <button class="btn btn-secondary btn-icon topbar-btn theme-toggle" id="btn-theme" aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.8A8.5 8.5 0 0 1 9.2 3.5a8.5 8.5 0 1 0 11.3 11.3Z"/></svg>
+                <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+              </button>
+            </div>
           </div>
           <h1 class="title">LEX<br>IGO</h1>
         </div>
@@ -309,11 +314,34 @@
           </button>
           <button class="diff-opt" data-difficulty="medium">
             <span class="diff-name">Medium</span>
-            <span class="diff-desc">A balanced board. A fair fight in 60 seconds.</span>
+            <span class="diff-desc" id="medium-diff-desc">A balanced board. A fair fight in 60 seconds.</span>
           </button>
           <button class="diff-opt" data-difficulty="hard">
             <span class="diff-name">Hard</span>
             <span class="diff-desc">Sparse boards. Fewer words exist, so every find counts.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop hidden" id="settings-sheet">
+      <div class="sheet">
+        <div class="sheet-head">
+          <div class="sheet-title">Settings</div>
+          <button class="btn btn-secondary btn-icon" id="btn-settings-close" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="lbl">Round duration</div>
+        <p class="sheet-desc">Choose how long each round lasts. Applies to daily, practice, and shared games.</p>
+        <div class="diff-list">
+          <button class="diff-opt duration-opt" data-duration="60">
+            <span class="diff-name">1 minute</span>
+            <span class="diff-desc">Classic 60-second sprint — fast and frantic.</span>
+          </button>
+          <button class="diff-opt duration-opt" data-duration="120">
+            <span class="diff-name">2 minutes</span>
+            <span class="diff-desc">120 seconds — more time to scan all the letters and find longer words.</span>
           </button>
         </div>
       </div>
